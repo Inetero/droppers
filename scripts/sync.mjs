@@ -14,11 +14,18 @@ const LIMIT = args.includes('--limit') ? +args[args.indexOf('--limit') + 1] : In
 const CONC = cfg.concurrencia || 4;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const HEADERS = {
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'accept-language': 'es-PY,es;q=0.9',
+};
+
 async function get(url, tries = 3) {
   for (let i = 1; i <= tries; i++) {
     try {
-      const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (catalogo-sync)' } });
+      const r = await fetch(url, { headers: HEADERS });
       if (r.ok) return await r.text();
+      console.warn(`  HTTP ${r.status} en ${url}`);
       if (r.status === 404) return null;
     } catch (e) { if (i === tries) console.warn('  falló', url, e.message); }
     await sleep(1500 * i);
@@ -48,6 +55,8 @@ const paths = new Set();
 for (let page = 1; page <= (cfg.maxPaginas || 400); page++) {
   const html = await get(`${BASE}/CategoriaId_0,${page},destaque.html`);
   const found = html ? parseListing(html) : [];
+  if (page === 1) console.log(`  página 1: ${html ? html.length : 0} bytes, ${found.length} productos`);
+  if (page === 1 && !found.length && html) console.log(html.slice(0, 600));
   const before = paths.size;
   found.forEach((p) => paths.add(p));
   if (paths.size === before) break; // página vacía o repetida = fin
