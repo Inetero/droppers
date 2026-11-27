@@ -1,0 +1,30 @@
+name: Actualizar catálogo
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"   # cada 4 horas
+  workflow_dispatch:          # botón "Run workflow" para actualizar a mano
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Leer productos, stock y precios
+        run: node scripts/sync.mjs
+      - name: Guardar cambios
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: Catálogo actualizado
+          file_pattern: data/products.json
